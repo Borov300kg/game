@@ -1,0 +1,34 @@
+name: Build Neon Snake for Windows 10
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Collect runnable files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item build/Release/NeonSnake.exe package/
+          Get-ChildItem build/Release/*.dll | Copy-Item -Destination package/
+          Set-Content package/README.txt "Run NeonSnake.exe. Keep the DLL files in this folder."
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: NeonSnake-Windows10-x64
+          path: package/
+          if-no-files-found: error
